@@ -21,7 +21,8 @@
   4. Keep width="1200". The height adjusts automatically to match your screenshot.
      To resize it, change only the width number.
 -->
-<img src="images/dashboard.png" alt="Grindmap dashboard with green task heatmap, purple study heatmap, streaks and weekly report" width="1200">
+<img width="1200" height="660" alt="image" src="https://github.com/user-attachments/assets/c3b714e4-8bdf-484d-97b0-8d98ffeb13a6" />
+
 
 </div>
 
