@@ -23,7 +23,7 @@
 -->
 <img src="images/dashboard.png" alt="Grindmap dashboard with green task heatmap, purple study heatmap, streaks and weekly report" width="1200">
 
-</div>
+</div>   
 
 ---
 
