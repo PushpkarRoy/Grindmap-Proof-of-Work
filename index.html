@@ -32,7 +32,7 @@ button{cursor:pointer}button:hover{border-color:var(--mu)}
 textarea{width:100%;resize:vertical;min-height:52px;display:block;margin-top:8px}
 .task{border:1px solid var(--line);border-left:4px solid var(--mu);border-radius:4px;padding:12px;margin-bottom:10px}
 .task.Done{border-left-color:var(--g4)}.task.InProgress{border-left-color:#e0b341}.task.InReview{border-left-color:var(--p4)}
-.task.Delayed{border-left-color:#e5734a}.task.Rescheduled{border-left-color:#4aa3e5}.task.NotDone{border-left-color:#c0453f}
+.task.Delayed{border-left-color:#e5734a}.task.Rescheduled{border-left-color:#4aa3e5}.task.NotDone{border-left-color:var(--mu)}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
 .row:first-child{margin-top:0}
 .stat{font-size:28px;font-weight:600;color:var(--p4)}
@@ -53,11 +53,36 @@ textarea{width:100%;resize:vertical;min-height:52px;display:block;margin-top:8px
 .bc em{font-style:normal;font-size:11px;color:var(--mu)}
 .bc span{position:absolute;bottom:-20px;font-size:11px;color:var(--mu)}
 .tabs button.on{background:#fff;color:#111}
+.tabs button.t.on{background:var(--g3);border-color:var(--g3);color:#fff}.tabs button.s.on{background:var(--p3);border-color:var(--p3);color:#fff}
+.tabs .sep{display:inline-block;width:14px}
+.cwrap{display:flex;gap:8px;margin:14px 0 30px}
+.ax{display:flex;flex-direction:column;justify-content:space-between;height:170px;font-size:11px;min-width:30px}
+.ax.l{color:var(--g3);text-align:right}.ax.r{color:var(--p4)}
+.cwrap .ch{flex:1;height:170px;margin:0;gap:8px;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 25%}
+.pair{display:flex;gap:2px;height:100%;width:100%}
+.bw{flex:1;position:relative;height:100%}
+.bw .bar{position:absolute;left:0;right:0;bottom:0;width:auto}
+.bw em{position:absolute;left:0;right:0;text-align:center}
+.tb{display:none}.task.open .tb{display:block}
+.tt{cursor:pointer}.tt::after{content:"\25B8";color:var(--mu);margin-left:8px;font-size:11px}.task.open .tt::after{content:"\25BE"}
+.task.NotCompleted{border-left-color:#e5534b}.task.NotCompleted .tt{color:#ff6b63}
+[hidden]{display:none!important}
+.sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}main{position:relative;z-index:1}
+.stb{position:fixed;left:14px;bottom:14px;z-index:20;width:32px;height:32px;padding:0;border-radius:50%;opacity:.5}.stb:hover{opacity:1}.stb.off{opacity:.25}
+.thumbs{display:flex;gap:10px;margin:8px 0 14px;flex-wrap:wrap}
+.th{width:96px;height:96px;object-fit:cover;border-radius:4px;border:1px solid var(--line);cursor:pointer}
+button.th.add{color:var(--mu)}
+.pv{position:fixed;right:20px;bottom:20px;width:340px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.pv img{width:100%;max-height:260px;object-fit:contain;display:block;border-radius:4px;background:#000}
+.pv .row{justify-content:flex-start;gap:6px}
+.ds{background:var(--e);border-radius:4px;padding:14px;margin:10px 0}
+.dsr{white-space:pre-wrap;line-height:1.6}#dse{min-height:150px;margin-top:0}
+.dsf{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);color:var(--mu);font-size:13px}.dsf b{color:var(--tx)}
 .tile.o{border-top-color:#f59e0b}.tile.o b{color:#f59e0b}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
 .dot.High{background:#e5534b}.dot.Medium{background:#e0b341}.dot.Low{background:#4aa3e5}
 @media(max-width:800px){.tiles{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
-</style></head><body><main>
+</style></head><body><canvas id="sky" class="sky"></canvas><button id="stb" class="stb" title="Stars on/off">&#10022;</button><main>
 <header><h1>Study Tracker</h1><div style="text-align:right"><div class="clk" id="clk"></div><span class="mu" id="today"></span></div></header>
 <div class="box"><div class="row"><h2>Today</h2><span class="mu" id="tpc"></span></div>
  <div class="tiles" id="ts"></div><div class="pb"><div id="tb"></div></div></div>
@@ -68,10 +93,9 @@ textarea{width:100%;resize:vertical;min-height:52px;display:block;margin-top:8px
 <div class="box"><h2>Study time</h2><div class="heat p" id="hp"></div>
 <div class="legend">Darker purple = more hours: under 1h, 1-2h, 2-4h, 4h and above</div></div>
 
-<div class="box"><div class="row"><h2>Weekly and monthly report</h2><span class="tabs"><button id="wk" class="on">Week</button> <button id="mo">Month</button></span></div>
- <div class="charts">
-  <div><b>To-do: tasks completed per day</b><div class="mu" id="cwt"></div><div class="ch" id="cw"></div></div>
-  <div><b>Study hours per day</b><div class="mu" id="cst"></div><div class="ch" id="cs"></div></div></div>
+<div class="box"><div class="row"><h2>Weekly and monthly report</h2><span class="tabs"><button id="ft" class="t on">To-do</button> <button id="fs" class="s on">Study</button><span class="sep"></span><button id="wk" class="on">Week</button> <button id="mo">Month</button></span></div>
+ <div class="mu" id="cst" style="margin-top:8px"></div>
+ <div class="cwrap"><div class="ax l" id="axl"></div><div class="ch" id="cw"></div><div class="ax r" id="axr"></div></div>
  <div class="legend" id="cac"></div></div>
 <div class="cols">
  <div class="box"><div class="nav"><button id="pm">&lt;</button><b id="mt"></b><button id="nm">&gt;</button></div>
@@ -81,11 +105,18 @@ textarea{width:100%;resize:vertical;min-height:52px;display:block;margin-top:8px
   <div class="row"><span class="mu">Add study time by hand (minutes)</span><span><input id="mins" type="number" style="width:80px"> <button id="addm">Add</button></span></div>
   <textarea id="dn" placeholder="Notes for this day: what you plan, what happened, how it felt"></textarea>
   <div class="row"><span></span><button id="sdn">Save day notes</button></div>
+  <div class="row"><h2>Pictures</h2><span class="mu" id="pcnt"></span></div><div class="thumbs" id="thumbs"></div><input type="file" id="pf" accept="image/jpeg,image/png,image/webp" hidden>
+  <div class="row"><button id="dsb">Daily summary</button></div>
+  <div class="ds" id="dsp" hidden><div class="dsr" id="dsr"></div><textarea id="dse" placeholder="How was your day? Write it like a diary..." hidden></textarea>
+   <div class="row"><span></span><span><button id="dsed">Edit</button><button id="dsv" hidden>Save</button> <button id="dsc" hidden>Cancel</button></span></div>
+   <div class="dsf" id="dsf"></div></div>
   <h2 style="margin-top:20px">Tasks</h2><div id="tasks"></div>
   <div class="add"><select id="np"><option>High</option><option selected>Medium</option><option>Low</option></select><input id="nt" placeholder="New task for this day"><button id="at">Add task</button></div></div>
 </div></main>
+<div class="pv" id="pv" hidden><img alt="Picture of the day"><div class="row"><select id="pfmt"><option>JPG</option><option>PNG</option><option>WebP</option></select>
+ <button id="pdl">Download</button><button id="prp">Replace</button><button id="pdel">Delete</button><button id="pcl">Close</button></div></div>
 <script>
-const $=s=>document.querySelector(s),ST=["Not Done","On Progress","In Review","Delayed","Rescheduled","Done"];
+const $=s=>document.querySelector(s),ST=["Not Done","On Progress","In Review","Delayed","Rescheduled","Not Completed","Done"];
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const api=(u,b)=>fetch(u,b&&{method:"POST",body:JSON.stringify(b)}).then(r=>r.json());
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -108,22 +139,65 @@ function drawCal(){const y=view.getFullYear(),m=view.getMonth(),el=$("#cal");
 async function drawDay(){const d=await api("/api/day?date="+sel);
  $("#dt").textContent=new Date(sel+"T00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  $("#st").textContent=fmt(d.seconds);$("#dn").value=d.note;
- $("#tasks").innerHTML=d.tasks.map(t=>`<div class="task ${t.status.replace(/ /g,"")}" data-id="${t.id}">
-  <div class="row"><b><i class="dot ${t.priority||"Medium"}"></i>${esc(t.title)}</b><span><select class="pr">${PR.map(p=>`<option${p==(t.priority||"Medium")?" selected":""}>${p}</option>`).join("")}</select> <select class="s">${ST.map(s=>`<option${s==t.status?" selected":""}>${s}</option>`).join("")}</select></span></div>
-  <textarea class="d" placeholder="Description">${esc(t.descr)}</textarea>
+ $("#thumbs").innerHTML=d.photos.map(p=>`<img class="th" data-id="${p.id}" src="/photo/${p.id}?v=${p.v}" alt="Picture of the day">`).join("")+(d.photos.length<3?'<button class="th add">+ Add</button>':"");
+ $("#pcnt").textContent=d.photos.length+" of 3";drawDiary(d);
+ $("#tasks").innerHTML=d.tasks.map(t=>`<div class="task ${t.status.replace(/ /g,"")}${OPEN.has(t.id)?" open":""}" data-id="${t.id}">
+  <div class="row"><b class="tt"><i class="dot ${t.priority||"Medium"}"></i>${esc(t.title)}</b><span><select class="pr">${PR.map(p=>`<option${p==(t.priority||"Medium")?" selected":""}>${p}</option>`).join("")}</select> <select class="s">${ST.map(s=>`<option${s==t.status?" selected":""}>${s}</option>`).join("")}</select></span></div>
+  <div class="tb"><textarea class="d" placeholder="Description">${esc(t.descr)}</textarea>
   <textarea class="n" placeholder="Message: why done, delayed, rescheduled or cancelled">${esc(t.note)}</textarea>
   <div class="row"><label class="r" style="display:${t.status=="Rescheduled"?"inline":"none"}">Move to <input type="date" class="rt" value="${t.resched_to}"></label>
   <label><input type="checkbox" class="cy"${t.carry?" checked":""}> Continue next day</label>
-  <span><button class="sv">Save</button> <button class="dl">Delete</button></span></div></div>`).join("")||'<p class="empty">No tasks for this day yet. Add the first one below.</p>'}
+  <span><button class="sv">Save</button> <button class="dl">Delete</button>${t.status=="Not Completed"&&sel<today?' <button class="mv">Move to today</button>':""}</span></div></div></div>`).join("")||'<p class="empty">No tasks for this day yet. Add the first one below.</p>'}
 async function load(){heat=await api("/api/heat");drawHeat($("#hg"),lt);drawHeat($("#hp"),ls);drawCal();drawCharts();drawStreaks();await drawDay();drawToday()}
-function pick(k){sel=k;view=new Date(k+"T00:00");load()}
-$("#tasks").onchange=e=>{if(e.target.classList.contains("s"))e.target.closest(".task").querySelector(".r").style.display=e.target.value=="Rescheduled"?"inline":"none"};
-$("#tasks").onclick=async e=>{const t=e.target.closest(".task");if(!t)return;const id=+t.dataset.id;
- if(e.target.classList.contains("dl")){if(confirm("Delete this task?")){await api("/api/task/delete",{id});load()}}
- if(e.target.classList.contains("sv")){const st=t.querySelector(".s").value;
-  if(st=="Rescheduled"&&!t.querySelector(".rt").value)return alert("Pick the new date first.");
-  await api("/api/task",{id,date:sel,priority:t.querySelector(".pr").value,title:t.querySelector("b").textContent,status:st,descr:t.querySelector(".d").value,note:t.querySelector(".n").value,
-   resched_to:st=="Rescheduled"?t.querySelector(".rt").value:"",carry:t.querySelector(".cy").checked?1:0});load()}};
+function pick(k){sel=k;view=new Date(k+"T00:00");$("#pv").hidden=true;diary(false);load()}
+(()=>{const cv=$("#sky"),x=cv.getContext("2d"),rm=matchMedia("(prefers-reduced-motion: reduce)").matches;let W,H,S=[],sh=[],next=4000,on=true,last=0;
+ try{on=localStorage.getItem("stars")!="off"}catch(e){}
+ $("#stb").classList.toggle("off",!on);
+ $("#stb").onclick=()=>{on=!on;$("#stb").classList.toggle("off",!on);try{localStorage.setItem("stars",on?"on":"off")}catch(e){}};
+ function size(){const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;x.setTransform(r,0,0,r,0,0);
+  S=Array.from({length:Math.round(W*H/9000)},()=>({x:Math.random()*W,y:Math.random()*H,r:.4+Math.random()*1.2,a:.3+Math.random()*.55,sp:.4+Math.random()*1.2,ph:Math.random()*6.28,c:["255,255,255","200,215,255","215,200,255"][Math.floor(Math.random()*3)]}))}
+ function frame(t){requestAnimationFrame(frame);if(t-last<33)return;last=t;x.clearRect(0,0,W,H);if(!on)return;
+  for(const s of S){const a=s.a*(rm?1:.55+.45*Math.sin(t/1000*s.sp+s.ph));x.fillStyle="rgba("+s.c+","+a+")";x.beginPath();x.arc(s.x,s.y,s.r,0,6.283);x.fill()}
+  if(rm)return;
+  if(t>next){sh.push({x:W*(.05+Math.random()*.9),y:H*Math.random()*.5,vx:(Math.random()<.5?1:-1)*(6+Math.random()*4),vy:3+Math.random()*3,l:0});next=t+7000+Math.random()*9000}
+  sh=sh.filter(o=>{o.x+=o.vx;o.y+=o.vy;o.l+=.018;const al=.9*Math.sin(Math.PI*Math.min(o.l,1)),tx=o.x-o.vx*16,ty=o.y-o.vy*16,g=x.createLinearGradient(o.x,o.y,tx,ty);
+   g.addColorStop(0,"rgba(255,255,255,"+al+")");g.addColorStop(1,"rgba(255,255,255,0)");x.strokeStyle=g;x.lineWidth=1.6;x.beginPath();x.moveTo(o.x,o.y);x.lineTo(tx,ty);x.stroke();return o.l<1})}
+ size();addEventListener("resize",size);requestAnimationFrame(frame)})();
+let pm=null,pid=0,dtext="";
+const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const r=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement("canvas"),x=c.getContext("2d");
+ c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.88))};i.onerror=no;i.src=u});
+$("#pf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{const data=await shrink(f),r=await api(pm?"/api/photo/replace":"/api/photo",pm?{id:pm,data}:{date:sel,data});if(r.error)alert(r.error);else if(pm)$("#pv img").src="/photo/"+pm+"?v="+Date.now()}
+ catch(x){alert("Could not read this picture. Use JPG, PNG or WebP.")}
+ pm=null;load()};
+$("#thumbs").onclick=e=>{const i=e.target.closest(".th");if(!i)return;
+ if(i.classList.contains("add")){pm=null;$("#pf").click();return}
+ pid=+i.dataset.id;$("#pv img").src=i.src;$("#pv").hidden=false};
+$("#pcl").onclick=()=>$("#pv").hidden=true;
+$("#prp").onclick=()=>{pm=pid;$("#pf").click()};
+$("#pdel").onclick=async()=>{if(confirm("Delete this picture?")){await api("/api/photo/delete",{id:pid});$("#pv").hidden=true;load()}};
+$("#pdl").onclick=()=>{const i=$("#pv img"),c=document.createElement("canvas"),f=$("#pfmt").value;c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext("2d").drawImage(i,0,0);
+ c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="grindmap-"+sel+"-"+pid+"."+f.toLowerCase();a.click();URL.revokeObjectURL(a.href)},{JPG:"image/jpeg",PNG:"image/png",WebP:"image/webp"}[f],.92)};
+function drawDiary(d){dtext=d.summary||"";const t=d.tasks.filter(x=>x.status!="Rescheduled"),dn=t.filter(x=>x.status=="Done").length;
+ $("#dsr").textContent=dtext||"No summary written for this day yet. Click Edit to write one.";
+ $("#dsf").innerHTML=`<span>Tasks planned <b>${t.length}</b></span><span>Completed <b>${dn}</b> (${t.length?Math.round(dn/t.length*100):0}%)</span><span>Study time <b>${fmt(d.seconds)}</b></span>`;
+ if($("#dse").hidden)diary(false)}
+function diary(ed){$("#dsr").hidden=ed;$("#dse").hidden=!ed;$("#dsed").hidden=ed;$("#dsv").hidden=!ed;$("#dsc").hidden=!ed;if(ed){$("#dse").value=dtext;$("#dse").focus()}}
+$("#dsb").onclick=()=>{$("#dsp").hidden=!$("#dsp").hidden};$("#dsed").onclick=()=>diary(true);$("#dsc").onclick=()=>diary(false);
+$("#dsv").onclick=async()=>{await api("/api/diary",{date:sel,text:$("#dse").value});diary(false);load()};
+const OPEN=new Set();
+async function saveTask(t,o={}){const id=+t.dataset.id,st=o.status||t.querySelector(".s").value,rt=o.resched_to||(st=="Rescheduled"?t.querySelector(".rt").value:"");
+ if(st=="Rescheduled"&&!rt)return alert("Pick the new date first.");
+ await api("/api/task",{id,date:sel,priority:t.querySelector(".pr").value,title:t.querySelector(".tt").textContent,status:st,descr:t.querySelector(".d").value,note:t.querySelector(".n").value,resched_to:st=="Rescheduled"?rt:"",carry:t.querySelector(".cy").checked?1:0});load()}
+$("#tasks").onchange=e=>{const c=e.target.classList,t=e.target.closest(".task");if(!t)return;
+ if(c.contains("s")){const r=e.target.value=="Rescheduled";t.querySelector(".r").style.display=r?"inline":"none";
+  if(r){t.classList.add("open");OPEN.add(+t.dataset.id)}else saveTask(t)}
+ if(c.contains("pr"))saveTask(t)};
+$("#tasks").onclick=async e=>{const t=e.target.closest(".task");if(!t)return;const id=+t.dataset.id,c=e.target.classList;
+ if(e.target.closest(".tt")){t.classList.toggle("open");t.classList.contains("open")?OPEN.add(id):OPEN.delete(id)}
+ if(c.contains("dl")&&confirm("Delete this task?")){await api("/api/task/delete",{id});load()}
+ if(c.contains("sv"))saveTask(t);
+ if(c.contains("mv"))saveTask(t,{status:"Rescheduled",resched_to:today})};
 $("#at").onclick=async()=>{const v=$("#nt").value.trim();if(!v)return;await api("/api/task",{date:sel,title:v,priority:$("#np").value});$("#nt").value="";load()};
 $("#nt").onkeydown=e=>{if(e.key=="Enter")$("#at").click()};
 $("#sdn").onclick=async()=>{await api("/api/day",{date:sel,note:$("#dn").value});alert("Day notes saved")};
@@ -133,18 +207,22 @@ $("#tdy").onclick=()=>pick(today);
 const PR=["High","Medium","Low"];let range="week";
 const clock=()=>{$("#clk").textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})};clock();setInterval(clock,1000);
 async function drawToday(){const d=await api("/api/day?date="+today),t=d.tasks.filter(x=>x.status!="Rescheduled"),n=a=>t.filter(x=>a.includes(x.status)).length;
- const done=n(["Done"]),prog=n(["On Progress","In Review"]),pend=n(["Not Done","Delayed"]),tot=t.length,pc=tot?Math.round(done/tot*100):0,hi=t.filter(x=>x.priority=="High"&&x.status!="Done").length;
+ const done=n(["Done"]),prog=n(["On Progress","In Review"]),pend=n(["Not Done","Delayed","Not Completed"]),tot=t.length,pc=tot?Math.round(done/tot*100):0,hi=t.filter(x=>x.priority=="High"&&x.status!="Done").length;
  $("#ts").innerHTML=[["Total tasks",tot,""],["Completed",done,"g"],["In progress",prog,"y"],["Pending",pend,"r"]].map(([a,b,c])=>`<div class="tile ${c}"><span>${a}</span><b>${b}</b></div>`).join("")+`<div class="tile p"><span>Studied today</span><b>${fmt(d.seconds)}</b></div>`;
  $("#tb").style.width=pc+"%";$("#tpc").textContent=pc+"% completed"+(hi?" | "+hi+" high priority still open":"")}
 function lastDays(n){const a=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(d)}return a}
-function bars(el,ds,val,f,cls){const mx=Math.max(...ds.map(d=>val(heat[iso(d)]||{})),1),wk=ds.length<=7;
- el.innerHTML=ds.map(d=>{const v=val(heat[iso(d)]||{});return `<div class="bc" title="${iso(d)}: ${f(v)}"><em>${wk&&v?f(v):""}</em><div class="bar ${v?cls:""}" style="height:${v/mx*85}%"></div><span>${wk?d.toLocaleDateString([],{weekday:"short"}):(d.getDate()%5==0||d.getDate()==1?d.getDate():"")}</span></div>`}).join("")}
-function drawCharts(){const ds=lastDays(range=="week"?7:30),H=d=>heat[iso(d)]||{},sum=f=>ds.reduce((a,d)=>a+f(H(d)),0);
- bars($("#cw"),ds,h=>h.done||0,v=>v,"g");bars($("#cs"),ds,h=>(h.sec||0)/3600,v=>(+v).toFixed(1)+"h","p");
- const dn=sum(h=>h.done||0),pl=sum(h=>h.planned||0),sc=sum(h=>h.sec||0),ac=ds.filter(d=>H(d).done||H(d).sec).length;
- $("#cwt").textContent=dn+" of "+pl+" tasks done ("+(pl?Math.round(dn/pl*100):0)+"%)";
- $("#cst").textContent=fmt(sc)+" total | "+fmt(sc/ds.length)+" per day";
- $("#cac").textContent=ac+" active days out of "+ds.length+" (last "+(range=="week"?"7":"30")+" days)"}
+let showT=true,showS=true;const nice=x=>Math.max(4,Math.ceil(x/4)*4);
+function drawCharts(){const ds=lastDays(range=="week"?7:30),H=d=>heat[iso(d)]||{},tv=d=>H(d).done||0,sv=d=>(H(d).sec||0)/3600,
+ tm=nice(Math.max(...ds.map(tv))),sm=nice(Math.max(...ds.map(sv))),wk=ds.length<=7,
+ bar=(v,m,c,f)=>`<div class="bw"><div class="bar ${v?c:""}" style="height:${v/m*100}%"></div>${wk&&v?`<em style="bottom:calc(${v/m*100}% + 2px)">${f(v)}</em>`:""}</div>`;
+ $("#cw").innerHTML=ds.map(d=>`<div class="bc" title="${iso(d)}: ${tv(d)} tasks, ${sv(d).toFixed(1)}h"><div class="pair">${showT?bar(tv(d),tm,"g",v=>v):""}${showS?bar(sv(d),sm,"p",v=>v.toFixed(1)+"h"):""}</div><span>${wk?d.toLocaleDateString([],{weekday:"short"}):(d.getDate()%5==0||d.getDate()==1?d.getDate():"")}</span></div>`).join("");
+ const ax=(m,u)=>[4,3,2,1,0].map(i=>`<span>${m/4*i}${u}</span>`).join("");
+ $("#axl").innerHTML=showT?ax(tm,""):"";$("#axr").innerHTML=showS?ax(sm,"h"):"";
+ const sum=f=>ds.reduce((a,d)=>a+f(d),0),dn=sum(tv),pl=sum(d=>H(d).planned||0),sc=sum(d=>H(d).sec||0),ac=ds.filter(d=>tv(d)||H(d).sec).length;
+ $("#cst").textContent="Tasks: "+dn+" of "+pl+" done ("+(pl?Math.round(dn/pl*100):0)+"%)  |  Study: "+fmt(sc)+" total, "+fmt(sc/ds.length)+" per day";
+ $("#cac").textContent=ac+" active days out of "+ds.length+" (last "+(wk?"7":"30")+" days)"}
+const tog=(id,k)=>{$(id).onclick=()=>{if(k=="t")showT=!showT;else showS=!showS;if(!showT&&!showS){if(k=="t")showT=true;else showS=true}
+ $("#ft").classList.toggle("on",showT);$("#fs").classList.toggle("on",showS);drawCharts()}};tog("#ft","t");tog("#fs","s");
 $("#wk").onclick=()=>{range="week";$("#wk").className="on";$("#mo").className="";drawCharts()};
 $("#mo").onclick=()=>{range="month";$("#mo").className="on";$("#wk").className="";drawCharts()};
 function streak(ok){const day=d=>ok(heat[iso(d)]||{});let cur=0,d=new Date();if(!day(d))d.setDate(d.getDate()-1);
@@ -159,5 +237,3 @@ function drawStreaks(){const [tc,tb]=streak(h=>(h.done||0)>0),[sc,sb]=streak(h=>
 setInterval(()=>{const n=iso(new Date());if(n!=today){today=n;$("#today").textContent=n;load()}},30000);
 $("#today").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});load();
 </script></body></html>
-
-
