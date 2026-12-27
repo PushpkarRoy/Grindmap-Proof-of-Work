@@ -60,9 +60,10 @@ def init():
 def copy_task(c, t, target):
     """Create a copy of task t on date `target` unless one already exists."""
     if c.execute("SELECT 1 FROM tasks WHERE parent=? AND date=?", (t["id"], target)).fetchone():
-        return
+        return False
     c.execute("INSERT INTO tasks(date,title,descr,status,parent,priority) VALUES(?,?,?,?,?,?)",
               (target, t["title"], t["descr"], "Not Done", t["id"], t["priority"]))
+    return True
 
 
 def save_task(b):
@@ -166,6 +167,15 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         b = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or "{}")
         p = urlparse(self.path).path
+        if p == "/api/task/repeat":  # "Do it again": copy a task to another day
+            try:
+                dt.date.fromisoformat(b["to"])
+                with db() as c:
+                    t = c.execute("SELECT * FROM tasks WHERE id=?", (b["id"],)).fetchone()
+                    made = bool(t) and copy_task(c, t, b["to"])
+                return self.send({"ok": True, "created": made})
+            except Exception as e:
+                return self.send({"error": str(e)})
         if p.startswith("/api/photo") or p == "/api/diary":
             try:
                 if p == "/api/photo":

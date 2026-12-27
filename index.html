@@ -67,6 +67,8 @@ textarea{width:100%;resize:vertical;min-height:52px;display:block;margin-top:8px
 .tt{cursor:pointer}.tt::after{content:"\25B8";color:var(--mu);margin-left:8px;font-size:11px}.task.open .tt::after{content:"\25BE"}
 .task.NotCompleted{border-left-color:#e5534b}.task.NotCompleted .tt{color:#ff6b63}
 [hidden]{display:none!important}
+.rpx{margin-top:8px;text-align:right}.rpl{color:var(--mu);text-decoration:underline;cursor:pointer;font-size:13px}.rpl:hover{color:var(--tx)}.rpt{padding:3px 6px;margin-left:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--g3);padding:10px 16px;border-radius:6px;z-index:40}
 .sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}main{position:relative;z-index:1}
 .stb{position:fixed;left:14px;bottom:14px;z-index:20;width:32px;height:32px;padding:0;border-radius:50%;opacity:.5}.stb:hover{opacity:1}.stb.off{opacity:.25}
 .thumbs{display:flex;gap:10px;margin:8px 0 14px;flex-wrap:wrap}
@@ -113,6 +115,7 @@ button.th.add{color:var(--mu)}
   <h2 style="margin-top:20px">Tasks</h2><div id="tasks"></div>
   <div class="add"><select id="np"><option>High</option><option selected>Medium</option><option>Low</option></select><input id="nt" placeholder="New task for this day"><button id="at">Add task</button></div></div>
 </div></main>
+<div class="toast" id="toast" hidden></div>
 <div class="pv" id="pv" hidden><img alt="Picture of the day"><div class="row"><select id="pfmt"><option>JPG</option><option>PNG</option><option>WebP</option></select>
  <button id="pdl">Download</button><button id="prp">Replace</button><button id="pdel">Delete</button><button id="pcl">Close</button></div></div>
 <script>
@@ -147,7 +150,7 @@ async function drawDay(){const d=await api("/api/day?date="+sel);
   <textarea class="n" placeholder="Message: why done, delayed, rescheduled or cancelled">${esc(t.note)}</textarea>
   <div class="row"><label class="r" style="display:${t.status=="Rescheduled"?"inline":"none"}">Move to <input type="date" class="rt" value="${t.resched_to}"></label>
   <label><input type="checkbox" class="cy"${t.carry?" checked":""}> Continue next day</label>
-  <span><button class="sv">Save</button> <button class="dl">Delete</button>${t.status=="Not Completed"&&sel<today?' <button class="mv">Move to today</button>':""}</span></div></div></div>`).join("")||'<p class="empty">No tasks for this day yet. Add the first one below.</p>'}
+  <span><button class="sv">Save</button> <button class="rp">Do it again</button> <button class="dl">Delete</button>${t.status=="Not Completed"&&sel<today?' <button class="mv">Move to today</button>':""}</span></div><div class="rpx"><span class="rpl">or pick another date</span><input type="date" class="rpt" hidden></div></div></div>`).join("")||'<p class="empty">No tasks for this day yet. Add the first one below.</p>'}
 async function load(){heat=await api("/api/heat");drawHeat($("#hg"),lt);drawHeat($("#hp"),ls);drawCal();drawCharts();drawStreaks();await drawDay();drawToday()}
 function pick(k){sel=k;view=new Date(k+"T00:00");$("#pv").hidden=true;diary(false);load()}
 (()=>{const cv=$("#sky"),x=cv.getContext("2d"),rm=matchMedia("(prefers-reduced-motion: reduce)").matches;let W,H,S=[],sh=[],next=4000,on=true,last=0;
@@ -185,6 +188,11 @@ function drawDiary(d){dtext=d.summary||"";const t=d.tasks.filter(x=>x.status!="R
 function diary(ed){$("#dsr").hidden=ed;$("#dse").hidden=!ed;$("#dsed").hidden=ed;$("#dsv").hidden=!ed;$("#dsc").hidden=!ed;if(ed){$("#dse").value=dtext;$("#dse").focus()}}
 $("#dsb").onclick=()=>{$("#dsp").hidden=!$("#dsp").hidden};$("#dsed").onclick=()=>diary(true);$("#dsc").onclick=()=>diary(false);
 $("#dsv").onclick=async()=>{await api("/api/diary",{date:sel,text:$("#dse").value});diary(false);load()};
+const toast=m=>{const e=$("#toast");e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)};
+async function repeat(t,to){const d=new Date(Math.max(new Date(sel+"T00:00"),new Date(today+"T00:00")));d.setDate(d.getDate()+1);to=to||iso(d);
+ if(to==sel)return toast("That is the same day. Pick another date.");
+ const r=await api("/api/task/repeat",{id:+t.dataset.id,to});if(r.error)return alert(r.error);
+ toast((r.created?"Added to ":"Already on ")+new Date(to+"T00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"}));load()}
 const OPEN=new Set();
 async function saveTask(t,o={}){const id=+t.dataset.id,st=o.status||t.querySelector(".s").value,rt=o.resched_to||(st=="Rescheduled"?t.querySelector(".rt").value:"");
  if(st=="Rescheduled"&&!rt)return alert("Pick the new date first.");
@@ -192,11 +200,14 @@ async function saveTask(t,o={}){const id=+t.dataset.id,st=o.status||t.querySelec
 $("#tasks").onchange=e=>{const c=e.target.classList,t=e.target.closest(".task");if(!t)return;
  if(c.contains("s")){const r=e.target.value=="Rescheduled";t.querySelector(".r").style.display=r?"inline":"none";
   if(r){t.classList.add("open");OPEN.add(+t.dataset.id)}else saveTask(t)}
- if(c.contains("pr"))saveTask(t)};
+ if(c.contains("pr"))saveTask(t);
+ if(c.contains("rpt")&&e.target.value)repeat(t,e.target.value)};
 $("#tasks").onclick=async e=>{const t=e.target.closest(".task");if(!t)return;const id=+t.dataset.id,c=e.target.classList;
  if(e.target.closest(".tt")){t.classList.toggle("open");t.classList.contains("open")?OPEN.add(id):OPEN.delete(id)}
  if(c.contains("dl")&&confirm("Delete this task?")){await api("/api/task/delete",{id});load()}
  if(c.contains("sv"))saveTask(t);
+ if(c.contains("rp"))repeat(t);
+ if(c.contains("rpl")){const i=t.querySelector(".rpt");i.hidden=!i.hidden;if(!i.hidden)i.focus()}
  if(c.contains("mv"))saveTask(t,{status:"Rescheduled",resched_to:today})};
 $("#at").onclick=async()=>{const v=$("#nt").value.trim();if(!v)return;await api("/api/task",{date:sel,title:v,priority:$("#np").value});$("#nt").value="";load()};
 $("#nt").onkeydown=e=>{if(e.key=="Enter")$("#at").click()};
